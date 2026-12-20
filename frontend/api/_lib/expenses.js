@@ -80,6 +80,41 @@ async function listExpenses(db, groupId, session, role, res) {
   );
 }
 
+// "$1,234.50" from cents.
+export const formatDollars = (cents) =>
+  `$${Math.floor(cents / 100).toLocaleString("en-US")}.${String(cents % 100).padStart(2, "0")}`;
+
+// Tells everyone who now owes money on a new cost, each with their own share:
+//   title: the group's name
+//   body:  "Today Court fee added by Priya. Your share is $8.50"
+// The person who added it and the person who paid are skipped (neither owes
+// anything on it). Sent before the response so the serverless function isn't
+// frozen mid-send; a failed push never undoes the expense. Returns how many
+// people got at least one push.
+async function notifyExpenseAdded(db, { groupId, adderId, paidBy, description, splits }) {
+  const owers = splits.filter((s) => s.userId !== paidBy && s.userId !== adderId && s.shareCents > 0);
+  if (!owers.length) return 0;
+  try {
+    const { rows } = await db.query(
+      `SELECT (SELECT name FROM users WHERE id = $1) AS adder, (SELECT name FROM groups WHERE id = $2) AS grp`,
+      [adderId, groupId]
+    );
+    const what = description.length > 60 ? `${description.slice(0, 57)}...` : description;
+    const results = await Promise.all(
+      owers.map((o) =>
+        sendPush(db, [o.userId], {
+          title: rows[0].grp,
+          body: `Today ${what} added by ${rows[0].adder}. Your share is ${formatDollars(o.shareCents)}`,
+          data: { route: `/groups/${groupId}/owe`, groupId: String(groupId) },
+        })
+      )
+    );
+    return results.filter((r) => r.sent > 0).length;
+  } catch {
+    return 0;
+  }
+}
+
 async function addExpense(req, db, groupId, session, role, res) {
   if (!canLogGames(role)) return sendJson(res, 403, { error: "Only group members can add expenses" });
   const body = await readJsonBody(req);
@@ -89,6 +124,7 @@ async function addExpense(req, db, groupId, session, role, res) {
   const { amountCents, description, paidBy, splits } = result.value;
 
   const client = await db.connect();
+  let expenseId;
   try {
     await client.query("BEGIN");
     const { rows } = await client.query(
@@ -96,20 +132,22 @@ async function addExpense(req, db, groupId, session, role, res) {
        VALUES ($1, $2, $3, $4, $5) RETURNING id`,
       [groupId, paidBy, amountCents, description, session.sub]
     );
-    const expenseId = rows[0].id;
+    expenseId = rows[0].id;
     await client.query(
       `INSERT INTO expense_splits (expense_id, user_id, share_cents)
        SELECT $1, u, c FROM unnest($2::int[], $3::int[]) AS t(u, c)`,
       [expenseId, splits.map((s) => s.userId), splits.map((s) => s.shareCents)]
     );
     await client.query("COMMIT");
-    return sendJson(res, 201, { id: expenseId });
   } catch (e) {
     await client.query("ROLLBACK");
     throw e;
   } finally {
     client.release();
   }
+  // The expense is saved; tell the people who owe on it.
+  const notified = await notifyExpenseAdded(db, { groupId, adderId: session.sub, paidBy, description, splits });
+  return sendJson(res, 201, { id: expenseId, notified });
 }
 
 // "Settle up": the viewer pays back everything they currently owe one person.
@@ -153,7 +191,7 @@ async function settleUp(req, db, groupId, session, role, creditorParam, res) {
     `SELECT (SELECT name FROM users WHERE id = $1) AS me, (SELECT name FROM groups WHERE id = $2) AS grp`,
     [session.sub, groupId]
   );
-  const dollars = `$${Math.floor(owe / 100).toLocaleString("en-US")}.${String(owe % 100).padStart(2, "0")}`;
+  const dollars = formatDollars(owe);
   const pushed = await sendPush(db, [creditorId], {
     title: "Settled up",
     body: `${names[0].me} settled ${dollars} with you in ${names[0].grp}`,

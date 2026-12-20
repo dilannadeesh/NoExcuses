@@ -1603,6 +1603,32 @@ const run = async () => {
     r = await settle(exE, exA.id, { amount_cents: 500 });
     transports.ios = realIos;
     assert(r.status === 201 && r.body.notified === false, "if the push service is down the settlement still goes through");
+
+    // ---- a new cost notifies each person who owes on it, with their own share ----
+    const tokE = "e".repeat(64);
+    await tokenCall(exE, "POST", { token: tokE, platform: "ios" });
+    const costPushes = [];
+    transports.ios = async (tokens, message) => {
+      costPushes.push({ tokens: [...tokens], message });
+      return tokens.map((t) => ({ token: t, ok: true, gone: false }));
+    };
+    r = await add(exA, { amount_cents: 1700, description: "Court fee", paid_by: exA.id, split_with: [exA.id, exE.id] });
+    assert(r.status === 201 && r.body.notified === 1, "adding a cost reports how many people were notified");
+    assert(costPushes.length === 1 && costPushes[0].tokens.length === 1 && costPushes[0].tokens[0] === tokE,
+      "only the person who owes gets a push (not the one who added and paid)");
+    assert(costPushes[0].message.title === "Expense Crew" && costPushes[0].message.body === "Today Court fee added by ExpOwner. Your share is $8.50"
+      && costPushes[0].message.data.route === `/groups/${eg}/owe`,
+      `the push names the cost, who added it and your share, and opens the Owe page (${costPushes[0].message.body})`);
+    costPushes.length = 0;
+    r = await add(exE, { amount_cents: 2000, description: "Shuttles", paid_by: exA.id, split_with: [exA.id, exE.id] });
+    assert(r.status === 201 && r.body.notified === 0 && costPushes.length === 0, "nobody is pushed about a cost they added themselves or paid for");
+    costPushes.length = 0;
+    r = await add(exA, { amount_cents: 300, description: "A".repeat(80), paid_by: exA.id, split_with: [exA.id, exE.id] });
+    assert(costPushes[0].message.body.startsWith(`Today ${"A".repeat(57)}... added by`), "a very long description is shortened in the push");
+    transports.ios = async () => { throw new Error("apns down"); };
+    r = await add(exA, { amount_cents: 1000, description: "Drinks", paid_by: exA.id, split_with: [exA.id, exE.id] });
+    transports.ios = realIos;
+    assert(r.status === 201 && r.body.notified === 0, "if the push service is down the cost is still saved");
     delete process.env.APNS_KEY_P8; delete process.env.APNS_KEY_ID; delete process.env.APNS_TEAM_ID;
 
     // the app's group page must not be broken by a missing expense table query
