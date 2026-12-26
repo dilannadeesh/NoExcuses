@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && vite build --ssr src/entry-server.jsx --outDir dist-ssr && node scripts/prerender.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "test:scheduler": "node test-scheduler.mjs",
@@ -13,7 +13,8 @@
     "test:admin-analytics": "node test-admin-analytics.mjs",
     "test:nudges": "node test-nudges.mjs",
     "test:invite": "node test-invite.mjs",
-    "test:safety": "node test-safety.mjs"
+    "test:safety": "node test-safety.mjs",
+    "test:seo": "node test-seo.mjs"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
