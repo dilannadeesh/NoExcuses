@@ -3,6 +3,9 @@ import { CalendarClock, Check, ClipboardList, HandCoins, Medal, Share2, Trophy }
 import BrandMark, { Wordmark } from "../components/BrandMark";
 import LiveScoreboardDemo from "../components/LiveScoreboardDemo";
 import AppBadges from "../components/AppBadges";
+import { Faq, SiteFooter } from "../components/site/SiteChrome";
+import { HOME_FAQS } from "../content/homeFaqs.js";
+import { GUIDES } from "../content/guideMeta.js";
 
 const VIDEO = "https://videos.pexels.com/video-files/8053487/8053487-uhd_2560_1440_25fps.mp4";
 const POSTER = (w) =>
@@ -13,28 +16,38 @@ const tile = "bg-lime-soft text-lime ring-1 ring-lime/25";
 const FEATURES = [
   {
     title: "Track every game",
+    to: "/badminton-score-tracker",
+    more: "About the score tracker",
     body: "Singles or doubles, set by set. Deuce games are flagged automatically — no more arguing about whether that last set went to deuce.",
     Icon: ClipboardList,
   },
   {
     title: "Split the cost of playing",
+    to: "/badminton-cost-splitter",
+    more: "About cost splitting",
     body: "Add the court booking or a new tube of shuttles, pick who's sharing it, and everyone sees exactly what they owe and to whom. One tap to settle up.",
     Icon: HandCoins,
     isNew: true,
   },
   {
     title: "Plan tonight's games",
+    to: "/badminton-match-generator",
+    more: "Try the free match generator",
     body: "Pick who turned up and get a two-hour session of balanced matches. Everyone plays about the same number of games, nobody sits out twice in a row, and partners get mixed up.",
     Icon: CalendarClock,
     isNew: true,
   },
   {
     title: "Three ways to rank players",
+    to: "/guides/badminton-ranking-system",
+    more: "Compare ranking systems",
     body: "Win percentage, flat points, or a real Elo skill rating that gives more credit for an upset. Your group's owner picks.",
     Icon: Medal,
   },
   {
     title: "Run a real tournament",
+    to: "/badminton-tournament-maker",
+    more: "About the tournament maker",
     body: "Auto-generated round-robin fixtures, and a public results page you can text to the whole group — no account needed to view it.",
     Icon: Trophy,
   },
@@ -96,7 +109,7 @@ function CostSplitPreview() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen pb-10">
+    <div className="min-h-screen">
       {/* Hero: real footage on larger screens, a still frame on phones (saves
           data/battery) and for anyone with reduced-motion set. */}
       <section className="relative overflow-hidden rounded-b-3xl border-b border-lime/20 bg-canvas text-ink">
@@ -134,7 +147,7 @@ export default function LandingPage() {
           </nav>
 
           <div className="mt-auto pt-24">
-            <span className="chip border border-lime/30 bg-black/40 uppercase tracking-[0.18em] text-lime backdrop-blur">Free to start</span>
+            <span className="chip border border-lime/30 bg-black/40 uppercase tracking-[0.18em] text-lime backdrop-blur">Free badminton group app</span>
             <h1 className="display mt-4 max-w-xl text-[44px] font-extrabold sm:text-[64px]">
               Your badminton group deserves <span className="text-lime">better than a spreadsheet.</span>
             </h1>
@@ -162,7 +175,7 @@ export default function LandingPage() {
       <section className="mx-auto mt-12 w-full max-w-5xl px-5">
         <h2 className="display text-[30px]">Everything your group needs</h2>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
-          {FEATURES.map(({ title, body, Icon, isNew }) => (
+          {FEATURES.map(({ title, body, Icon, isNew, to, more }) => (
             <div key={title} className="card flex gap-4 p-5">
               <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl ${tile}`}>
                 <Icon size={22} />
@@ -177,6 +190,11 @@ export default function LandingPage() {
                   )}
                 </h3>
                 <p className="mt-1 text-sm leading-relaxed text-muted">{body}</p>
+                {to && (
+                  <Link to={to} className="mt-2 inline-block py-1 text-sm font-semibold text-lime underline-offset-4 hover:underline">
+                    {more}
+                  </Link>
+                )}
               </div>
             </div>
           ))}
@@ -229,6 +247,22 @@ export default function LandingPage() {
         </div>
       </section>
 
+      <div className="mx-auto mt-12 grid w-full max-w-5xl gap-12 px-5 md:grid-cols-[3fr_2fr] md:gap-10">
+        <Faq items={HOME_FAQS} />
+        <section>
+          <h2 className="display text-[30px]">Guides for organisers</h2>
+          <ul className="mt-5 divide-y divide-line border-y border-line">
+            {GUIDES.map((g) => (
+              <li key={g.slug}>
+                <Link to={`/guides/${g.slug}`} className="block py-3.5 text-[15px] font-semibold leading-snug hover:text-lime">
+                  {g.title}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+
       <section className="mx-auto mt-12 w-full max-w-5xl px-5">
         <div className="rounded-2xl border border-lime/25 bg-[linear-gradient(135deg,#123a22_0%,#08120c_70%)] p-6 sm:p-9">
           <h2 className="display max-w-xs text-[34px] sm:max-w-md sm:text-[44px]">
@@ -243,18 +277,7 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <footer className="mx-auto mt-12 flex w-full max-w-5xl items-center justify-between px-5 text-sm text-muted">
-        <span className="flex items-center gap-2">
-          <BrandMark size={28} />
-          NoExcuses Badminton
-        </span>
-        <span className="flex items-center gap-4">
-          <Link to="/privacy" className="underline underline-offset-4">Privacy</Link>
-          <Link to="/terms" className="underline underline-offset-4">Terms</Link>
-          <Link to="/support" className="underline underline-offset-4">Support</Link>
-          <span>© {new Date().getFullYear()}</span>
-        </span>
-      </footer>
+      <SiteFooter />
     </div>
   );
 }
