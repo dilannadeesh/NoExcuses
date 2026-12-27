@@ -5,19 +5,33 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#060A08" />
-    <title>NoExcuses Badminton — Track games, plan fair matches, split court costs</title>
-    <meta
-      name="description"
-      content="Free app for badminton groups: log games, rank players fairly, plan balanced matches for the night, run round-robin tournaments and split court fees."
-    />
+    <!-- Build replaces this block with each page's own tags (scripts/prerender.mjs) -->
+    <!--seo-->
+    <title>NoExcuses Badminton</title>
+    <!--/seo-->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,600;1,700;1,800&family=Inter:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <!-- The public pages arrive as ready-made HTML. The phone apps and people who
+         are already logged in skip the marketing home page, so hide it for them
+         until the app itself draws (main.jsx clears this). -->
+    <style>html[data-boot="app"] #root { visibility: hidden; }</style>
+    <script>
+      try {
+        if (
+          (window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform()) ||
+          (location.pathname === "/" && localStorage.getItem("ne_session"))
+        )
+          document.documentElement.dataset.boot = "app";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

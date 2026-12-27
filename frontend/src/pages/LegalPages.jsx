@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import BrandMark, { Wordmark } from "../components/BrandMark";
+import { SiteFooter } from "../components/site/SiteChrome";
 import DeleteAccountForm from "../components/DeleteAccountForm";
 import { useAuth } from "../context/AuthContext";
 
@@ -42,6 +43,7 @@ function LegalLayout({ title, children, showUpdated = true, showFooter = true })
           <Link to="/delete-account" className="underline underline-offset-4">Delete your account</Link>
         </p>}
       </div>
+      <SiteFooter />
     </div>
   );
 }

@@ -67,6 +67,21 @@ npx vercel env pull .env.local
 npx vercel dev         # serves the Vite app AND the /api functions together
 ```
 
+## SEO
+`npm run build` also turns the public pages into ready-made HTML
+(`scripts/prerender.mjs`), so search engines and link previews can read them.
+It writes `sitemap.xml` and `robots.txt`, and serves signed-in screens from
+`app.html`, which is marked noindex.
+
+- **Add a guide:** add an entry to `src/content/guideMeta.js` and its text to
+  `src/content/guideBodies.jsx`, plus a 1200×630 image at `public/og/<slug>.png`.
+  The route, tags, structured data, sitemap and footer link follow from that.
+- **Add a signed-in route:** add it to `src/App.jsx` *and* to `rewrites` in
+  `vercel.json`, or it will be a 404 when opened directly.
+- **Check it:** `npm run build && npm run test:seo`.
+- **Search Console / Bing:** set `GOOGLE_SITE_VERIFICATION` and
+  `BING_SITE_VERIFICATION` in Vercel, then redeploy.
+
 ## Testing
 `frontend/test-harness.mjs` is a standalone integration test that exercises
 every endpoint's real logic (signup, admin bootstrap, login, group

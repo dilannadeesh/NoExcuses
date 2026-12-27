@@ -1,8 +1,7 @@
 import { Smartphone } from "lucide-react";
 import { track } from "../lib/analytics";
+import { APP_STORE_URL, PLAY_STORE_URL } from "../seo/site.js";
 
-export const APP_STORE_URL = "https://apps.apple.com/sg/app/noexcuses-badminton/id6823510583";
-export const PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=noexcusesbadminton.app";
 
 // Store buttons for the website. Text-only on purpose: the official badge
 // artwork (Apple Marketing Tools / Google Play badge generator) can replace

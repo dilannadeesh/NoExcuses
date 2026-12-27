@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { identify, trackPage } from "./lib/analytics";
-import { AuthProvider, useAuth } from "./context/AuthContext";
+import { AuthProvider, hasSessionHint, useAuth } from "./context/AuthContext";
+import HeadManager from "./components/HeadManager";
 import Header from "./components/Header";
 import BottomNav from "./components/BottomNav";
 import GroupsPage from "./pages/GroupsPage";
@@ -23,6 +24,11 @@ import LoginPage from "./pages/LoginPage";
 import SignupPage from "./pages/SignupPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
+import FeaturePage from "./pages/FeaturePage";
+import { GuidePage, GuidesPage } from "./pages/GuidePages";
+import AboutPage from "./pages/AboutPage";
+import NotFoundPage from "./pages/NotFoundPage";
+import { FEATURES } from "./content/features.js";
 import { PrivacyPage, DeleteAccountPage, SupportPage, TermsPage } from "./pages/LegalPages";
 
 function LoadingScreen() {
@@ -61,7 +67,9 @@ function ProtectedLayout({ children, adminOnly, ...shell }) {
 function HomeRoute() {
   const { user, loading } = useAuth();
 
-  if (loading) return <LoadingScreen />;
+  // Someone who was logged in here waits for their dashboard. Everyone else sees
+  // the public page straight away -- it is already in the HTML they were sent.
+  if (loading && (isNativeApp() || hasSessionHint())) return <LoadingScreen />;
   // The apps skip the marketing page and open straight on log in.
   if (!user) return isNativeApp() ? <Navigate to="/login" replace /> : <LandingPage />;
   return (
@@ -86,6 +94,11 @@ function AnalyticsTracker() {
   }, [user, loading]);
 
   return null;
+}
+
+// The phone apps go home on an unknown address, as before; the website says so.
+function UnknownRoute() {
+  return isNativeApp() ? <Navigate to="/" replace /> : <NotFoundPage />;
 }
 
 const toGroup = (p) => `/groups/${p.groupId}`;
@@ -199,19 +212,33 @@ function AppRoutes() {
           </ProtectedLayout>
         }
       />
-      <Route path="*" element={<Navigate to="/" replace />} />
+      {FEATURES.map((f) => (
+        <Route key={f.slug} path={`/${f.slug}`} element={<FeaturePage slug={f.slug} />} />
+      ))}
+      <Route path="/guides" element={<GuidesPage />} />
+      <Route path="/guides/:slug" element={<GuidePage />} />
+      <Route path="/about" element={<AboutPage />} />
+      <Route path="*" element={<UnknownRoute />} />
     </Routes>
+  );
+}
+
+// Everything inside the router, so the build can render it on the server too.
+export function AppTree() {
+  return (
+    <AuthProvider>
+      <HeadManager />
+      <AnalyticsTracker />
+      <PushBridge />
+      <AppRoutes />
+    </AuthProvider>
   );
 }
 
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <AnalyticsTracker />
-        <PushBridge />
-        <AppRoutes />
-      </AuthProvider>
+      <AppTree />
     </BrowserRouter>
   );
 }

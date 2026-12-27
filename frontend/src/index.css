@@ -99,6 +99,57 @@
     @apply font-display text-[22px] font-bold italic uppercase leading-none tracking-tight;
   }
 
+  /* long-form text on the public pages (guides, features, about) */
+  .ne-prose {
+    @apply text-base leading-[1.7] text-ink/90;
+  }
+  .ne-prose h2 {
+    @apply mb-3 mt-10 font-display text-[28px] font-bold italic uppercase leading-[1.05] tracking-tight text-ink;
+  }
+  .ne-prose h3 {
+    @apply mb-1.5 mt-7 text-lg font-semibold tracking-tight text-ink;
+  }
+  .ne-prose p {
+    @apply mt-4;
+  }
+  .ne-prose h2 + p,
+  .ne-prose h3 + p {
+    @apply mt-0;
+  }
+  .ne-prose ul,
+  .ne-prose ol {
+    @apply mt-4 space-y-2 pl-5;
+  }
+  .ne-prose ul {
+    @apply list-disc marker:text-lime;
+  }
+  .ne-prose ol {
+    @apply list-decimal marker:font-semibold marker:text-lime;
+  }
+  .ne-prose a {
+    @apply font-semibold text-ink underline decoration-lime/60 underline-offset-4 hover:text-lime;
+  }
+  .ne-table {
+    @apply mt-5 overflow-x-auto;
+  }
+  .ne-table table {
+    @apply w-full border-collapse text-left text-[15px] leading-snug;
+    font-variant-numeric: tabular-nums;
+  }
+  .ne-table caption {
+    @apply pb-2 text-left text-sm text-muted;
+  }
+  .ne-table th,
+  .ne-table td {
+    @apply border-b border-line py-2.5 pr-4 align-top;
+  }
+  .ne-table thead th {
+    @apply text-sm font-semibold text-muted;
+  }
+  .ne-table tbody th {
+    @apply font-semibold;
+  }
+
   /* segmented control (tabs / toggles) */
   .seg {
     @apply flex rounded-xl bg-soft p-1 border border-line;
