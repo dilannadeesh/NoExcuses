@@ -2,7 +2,13 @@ import { getPool, ensureSchema, sendJson, readJsonBody } from "../_lib/db.js";
 import { getActiveSession } from "../_lib/auth.js";
 import { getGroupRole, isOwner, canLogGames } from "../_lib/authz.js";
 import { generateRoundRobinRounds } from "../_lib/tournamentLogic.js";
-import { validateGameShape, computeWinnerSide } from "../_lib/gameLogic.js";
+import {
+  validateGameShape,
+  computeWinnerSide,
+  resolveTargetPoints,
+  groupTargetPoints,
+  TARGET_POINTS_ERROR,
+} from "../_lib/gameLogic.js";
 import { getPathSegments } from "../_lib/pathSegments.js";
 
 const isNumeric = (s) => /^\d+$/.test(s);
@@ -69,6 +75,7 @@ async function loadTournamentDetail(db, tournament) {
     status: tournament.status,
     public_slug: tournament.public_slug,
     created_at: tournament.created_at,
+    default_target_points: await groupTargetPoints(db, tournament.group_id),
     entries: [...entriesById.values()],
     fixtures: fixturesOut,
     standings,
@@ -166,9 +173,11 @@ async function handleRecordResult(req, res, db, id, fixtureId) {
   const side1 = [entry1.player1_id, entry1.player2_id].filter(Boolean);
   const side2 = [entry2.player1_id, entry2.player2_id].filter(Boolean);
 
-  const { played_at, sets } = await readJsonBody(req);
+  const { played_at, sets, target_points } = await readJsonBody(req);
   const validationError = validateGameShape(tournament.match_type, side1, side2, sets);
   if (validationError) return sendJson(res, 400, { error: validationError });
+  const targetPoints = resolveTargetPoints(target_points, await groupTargetPoints(db, tournament.group_id));
+  if (!targetPoints) return sendJson(res, 400, { error: TARGET_POINTS_ERROR });
   const winnerSide = computeWinnerSide(sets);
 
   const client = await db.connect();
@@ -182,8 +191,8 @@ async function handleRecordResult(req, res, db, id, fixtureId) {
     }
 
     const { rows: gRows } = await client.query(
-      "INSERT INTO games (group_id, match_type, played_at, winner_side, logged_by) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-      [tournament.group_id, tournament.match_type, played_at || new Date().toISOString().slice(0, 10), winnerSide, session.sub]
+      "INSERT INTO games (group_id, match_type, played_at, winner_side, logged_by, target_points) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+      [tournament.group_id, tournament.match_type, played_at || new Date().toISOString().slice(0, 10), winnerSide, session.sub, targetPoints]
     );
     const gameId = gRows[0].id;
 

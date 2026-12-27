@@ -60,7 +60,7 @@ export const FEATURES = [
     seoTitle: "Badminton Score Tracker for Groups | NoExcuses",
     description:
       "Log badminton scores set by set and get player rankings, best doubles pairs and head-to-head records for your group. Free on web, iPhone and Android.",
-    updated: "2026-12-26",
+    updated: "2026-12-27",
     h1: ["Badminton score tracker", "that settles the argument."],
     lead: "Log singles or doubles set by set from the side of the court. Rankings, best pairs and head-to-head records update by themselves.",
     sections: [
@@ -95,7 +95,7 @@ export const FEATURES = [
       },
       {
         q: "Does it work with 15-point games?",
-        a: "Yes. You enter each set's score yourself, so any target works. The automatic deuce tag is based on 21-point games and marks sets where both sides reached 20.",
+        a: "Yes. The group's owner picks 21 or 15 as the default, and players can change it for a single game. Deuce is marked from 20-all in a 21-point game and from 14-all in a 15-point game.",
       },
       {
         q: "Who can see our scores?",

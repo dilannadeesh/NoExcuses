@@ -10,7 +10,7 @@ export const GUIDES = [
     description:
       "Badminton's official scoring moves from 21 to 15 points on 4 January 2027. See what changes, how deuce works in each, and what your group should do.",
     published: "2026-12-26",
-    updated: "2026-12-26",
+    updated: "2026-12-27",
     faqs: [
       {
         q: "Is badminton played to 15 or 21 points?",

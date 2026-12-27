@@ -402,6 +402,74 @@ const run = async () => {
   });
   assert(r.status === 400, "an unsupported ranking_method value is rejected");
 
+  // --- Games to 21 or 15: a group default the owner sets, and each game's own choice ---
+  {
+    r = await call(groupsIndex, { method: "POST", body: { name: "Target Points Club" }, cookie: dilanCookie });
+    const tg = r.body.id;
+    r = await call(signup, { method: "POST", body: { name: "Tara", email: "tara@example.com", password: "password123" } });
+    const taraCookie = r.cookie;
+    r = await call(membersIndex, { method: "POST", query: { id: tg }, body: { name: "Tara", email: "tara@example.com" }, cookie: dilanCookie });
+    const tara = r.body.id;
+    r = await call(membersIndex, { method: "POST", query: { id: tg }, body: { name: "Tom", email: "tom15@example.com" }, cookie: dilanCookie });
+    const tom = r.body.id;
+
+    const group = async () => (await call(groupShow, { method: "GET", query: { id: tg }, cookie: taraCookie })).body;
+    const setDefault = (target_points, cookie) => call(groupShow, { method: "PATCH", query: { id: tg }, body: { target_points }, cookie });
+    const log = (a, b, extra = {}) =>
+      call(gamesIndex, {
+        method: "POST",
+        query: { id: tg },
+        cookie: taraCookie,
+        body: { match_type: "singles", played_at: "2026-12-27", side1: [tara], side2: [tom], sets: [{ side1_score: a, side2_score: b }], ...extra },
+      });
+    const game = async (id) => (await call(gameDetail, { method: "GET", query: { id }, cookie: taraCookie })).body;
+
+    assert((await group()).target_points === 21, "a new group plays to 21 until the owner says otherwise");
+    const old = (await log(16, 14)).body.id;
+    assert((await game(old)).target_points === 21 && !(await game(old)).went_to_deuce, "16-14 in a game to 21 is not deuce");
+
+    assert((await setDefault(15, taraCookie)).status === 403, "a member can't change the group's default");
+    for (const bad of [11, "15", null, 0]) assert((await setDefault(bad, dilanCookie)).status === 400, `a default of ${JSON.stringify(bad)} is rejected`);
+    r = await setDefault(15, dilanCookie);
+    assert(r.status === 200 && r.body.target_points === 15 && r.body.ranking_method === "win_percentage", "the owner sets the default to 15 without touching the ranking method");
+    assert((await group()).target_points === 15, "every member sees the new default");
+    assert((await game(old)).target_points === 21, "changing the default leaves games already logged alone");
+
+    const byDefault = (await log(16, 14)).body.id;
+    assert((await game(byDefault)).target_points === 15 && (await game(byDefault)).went_to_deuce, "a game with no choice uses the group's 15, where 16-14 is deuce");
+    const edge = (await log(15, 13)).body.id;
+    assert(!(await game(edge)).went_to_deuce, "15-13 is not deuce");
+    const chosen = (await log(21, 19, { target_points: 21 })).body.id;
+    assert((await game(chosen)).target_points === 21 && !(await game(chosen)).went_to_deuce, "a member can choose 21 for one game in a 15 group");
+    assert((await log(15, 3, { target_points: 11 })).status === 400, "a game can't be to anything but 21 or 15");
+
+    r = await call(analyticsHandler, { method: "GET", query: { id: tg }, cookie: taraCookie });
+    assert(r.body.totalGames === 4 && r.body.deuceGames === 1 && r.body.deucePercentage === 25, "group stats count deuce by each game's own target");
+    r = await call(gamesIndex, { method: "GET", query: { id: tg }, cookie: taraCookie });
+    assert(r.body.filter((g) => g.went_to_deuce).length === 1 && r.body.every((g) => [15, 21].includes(g.target_points)), "the history list agrees");
+
+    const edit = (extra) =>
+      call(gameDetail, {
+        method: "PATCH",
+        query: { id: old },
+        cookie: taraCookie,
+        body: { match_type: "singles", played_at: "2026-12-27", side1: [tara], side2: [tom], sets: [{ side1_score: 16, side2_score: 14 }], ...extra },
+      });
+    await edit({});
+    assert((await game(old)).target_points === 21, "editing a game without a choice keeps its own target, not the group's");
+    await edit({ target_points: 15 });
+    assert((await game(old)).target_points === 15 && (await game(old)).went_to_deuce, "a game can be corrected to 15, and its deuce tag follows");
+
+    r = await call(tournamentsIndex, { method: "POST", query: { id: tg }, cookie: dilanCookie, body: { name: "Fifteens", match_type: "singles", entries: [[tara], [tom]] } });
+    const tid = String(r.body.id);
+    r = await call(tournamentDetail, { method: "POST", query: { path: [tid] }, cookie: dilanCookie });
+    assert(r.status === 200 && r.body.default_target_points === 15, "a tournament offers the group's default");
+    r = await call(tournamentDetail, { method: "POST", query: { path: [tid], fixture: String(r.body.fixtures[0].id) }, cookie: taraCookie, body: { sets: [{ side1_score: 21, side2_score: 18 }], target_points: 21 } });
+    assert(r.status === 200 && r.body.fixtures[0].played, "a tournament result can be recorded as a game to 21");
+    r = await call(gamesIndex, { method: "GET", query: { id: tg }, cookie: taraCookie });
+    assert(r.body[0].target_points === 21 && r.body.length === 5, "and that choice is saved on the game");
+  }
+
   // --- Elo ranking: verify the actual math, not just that a number appears ---
   r = await call(groupsIndex, { method: "POST", body: { name: "Elo Test Club" }, cookie: dilanCookie });
   const eloGroupId = r.body.id;

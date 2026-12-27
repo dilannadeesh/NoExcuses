@@ -72,8 +72,9 @@ function ScoringRules() {
         <li><strong>Training for competition:</strong> play whatever your next event uses.</li>
       </ul>
       <p>
-        Whichever you pick, agree on it before the first serve and stay with it for the whole session. You can log
-        either format in the <Link to="/badminton-score-tracker">badminton score tracker</Link>.
+        Whichever you pick, agree on it before the first serve and stay with it for the whole session. In the
+        <Link to="/badminton-score-tracker">badminton score tracker</Link>, you can set 21 or 15 as your group's default and
+        change it for a single game.
       </p>
       <h2>Source</h2>
       <p>

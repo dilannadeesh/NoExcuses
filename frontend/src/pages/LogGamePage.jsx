@@ -63,6 +63,7 @@ export default function LogGamePage() {
         key={gameId || "new"}
         groupId={groupId}
         members={members}
+        defaultTargetPoints={group.target_points}
         editingGame={editingGame}
         onCancelEdit={goHome}
         onSaved={goHome}

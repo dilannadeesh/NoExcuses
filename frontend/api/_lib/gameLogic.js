@@ -1,5 +1,21 @@
 // Shared by game creation and game editing so the two can't drift apart.
 
+export const TARGET_POINTS = [21, 15];
+
+// `target_points` is optional in a request (older app screens don't send it):
+// leave it out and the game uses `fallback`. Returns null if it isn't allowed.
+export function resolveTargetPoints(requested, fallback) {
+  if (requested === undefined || requested === null) return fallback;
+  return TARGET_POINTS.includes(requested) ? requested : null;
+}
+
+export const TARGET_POINTS_ERROR = `target_points must be one of: ${TARGET_POINTS.join(", ")}`;
+
+export async function groupTargetPoints(db, groupId) {
+  const { rows } = await db.query("SELECT target_points FROM groups WHERE id = $1", [groupId]);
+  return rows[0]?.target_points ?? 21;
+}
+
 export function validateGameShape(match_type, side1, side2, sets) {
   if (!["singles", "doubles"].includes(match_type)) {
     return "match_type must be 'singles' or 'doubles'";

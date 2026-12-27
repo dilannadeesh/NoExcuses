@@ -3,13 +3,16 @@ import { Check, Plus, X } from "lucide-react";
 import { api } from "../api";
 import Avatar from "./Avatar";
 import { ErrorNote } from "./States";
+import TargetPointsPicker from "./TargetPointsPicker";
 
 const emptySet = () => ({ side1_score: "", side2_score: "" });
 
-export default function LogGameForm({ groupId, members, onSaved, editingGame, onCancelEdit }) {
+export default function LogGameForm({ groupId, members, defaultTargetPoints = 21, onSaved, editingGame, onCancelEdit }) {
   const isEditing = Boolean(editingGame);
 
   const [matchType, setMatchType] = useState(editingGame?.match_type || "doubles");
+  // Starts on the group's default; whoever logs the game can change it.
+  const [targetPoints, setTargetPoints] = useState(editingGame?.target_points || defaultTargetPoints);
   const [playedAt, setPlayedAt] = useState(
     editingGame ? String(editingGame.played_at).slice(0, 10) : new Date().toISOString().slice(0, 10)
   );
@@ -52,6 +55,7 @@ export default function LogGameForm({ groupId, members, onSaved, editingGame, on
     setSide1([]);
     setSide2([]);
     setSets([emptySet()]);
+    setTargetPoints(defaultTargetPoints);
   };
 
   const handleSubmit = async (e) => {
@@ -75,12 +79,20 @@ export default function LogGameForm({ groupId, members, onSaved, editingGame, on
       return;
     }
 
+    const game = {
+      match_type: matchType,
+      played_at: playedAt,
+      side1,
+      side2,
+      sets: parsedSets,
+      target_points: targetPoints,
+    };
     setSaving(true);
     try {
       if (isEditing) {
-        await api.updateGame(editingGame.id, { match_type: matchType, played_at: playedAt, side1, side2, sets: parsedSets });
+        await api.updateGame(editingGame.id, game);
       } else {
-        await api.createGame(groupId, { match_type: matchType, played_at: playedAt, side1, side2, sets: parsedSets });
+        await api.createGame(groupId, game);
         reset();
       }
       onSaved();
@@ -186,6 +198,17 @@ export default function LogGameForm({ groupId, members, onSaved, editingGame, on
 
       <section className="card p-4">
         <h2 className="section-title mb-3 px-1">Set scores</h2>
+        <div className="mb-4">
+          <p className="label px-1">Each set is played to</p>
+          <TargetPointsPicker label="Each set is played to" value={targetPoints} onChange={setTargetPoints} />
+          {!isEditing && (
+            <p className="mt-1.5 px-1 text-xs text-muted">
+              {targetPoints === defaultTargetPoints
+                ? "Your group’s default. Change it if this game was different."
+                : `Changed for this game only. Your group’s default is ${defaultTargetPoints}.`}
+            </p>
+          )}
+        </div>
         <div className="space-y-3">
           {sets.map((s, idx) => (
             <div key={idx} className="flex items-center gap-2.5">

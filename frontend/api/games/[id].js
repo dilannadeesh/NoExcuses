@@ -1,7 +1,13 @@
 import { getPool, ensureSchema, sendJson, readJsonBody, isDeuceSet } from "../_lib/db.js";
 import { requireAuth } from "../_lib/auth.js";
 import { getGroupRole, canLogGames } from "../_lib/authz.js";
-import { validateGameShape, allPlayersAreMembers, computeWinnerSide } from "../_lib/gameLogic.js";
+import {
+  validateGameShape,
+  allPlayersAreMembers,
+  computeWinnerSide,
+  resolveTargetPoints,
+  TARGET_POINTS_ERROR,
+} from "../_lib/gameLogic.js";
 
 export default async function handler(req, res) {
   const session = await requireAuth(req, res);
@@ -32,14 +38,14 @@ export default async function handler(req, res) {
       side1: players.filter((p) => p.side === 1).map(({ id, name }) => ({ id, name })),
       side2: players.filter((p) => p.side === 2).map(({ id, name }) => ({ id, name })),
       sets,
-      went_to_deuce: sets.some((s) => isDeuceSet(s.side1_score, s.side2_score)),
+      went_to_deuce: sets.some((s) => isDeuceSet(s.side1_score, s.side2_score, game.target_points)),
     });
   }
 
   if (req.method === "PATCH") {
     if (!canLogGames(role)) return sendJson(res, 403, { error: "Not allowed" });
 
-    const { match_type, played_at, side1, side2, sets } = await readJsonBody(req);
+    const { match_type, played_at, side1, side2, sets, target_points } = await readJsonBody(req);
     const validationError = validateGameShape(match_type, side1, side2, sets);
     if (validationError) return sendJson(res, 400, { error: validationError });
 
@@ -47,14 +53,17 @@ export default async function handler(req, res) {
       return sendJson(res, 400, { error: "All selected players must be members of this group" });
     }
 
+    const targetPoints = resolveTargetPoints(target_points, game.target_points);
+    if (!targetPoints) return sendJson(res, 400, { error: TARGET_POINTS_ERROR });
+
     const winnerSide = computeWinnerSide(sets);
 
     const client = await db.connect();
     try {
       await client.query("BEGIN");
       await client.query(
-        "UPDATE games SET match_type = $1, played_at = $2, winner_side = $3 WHERE id = $4",
-        [match_type, played_at || game.played_at, winnerSide, id]
+        "UPDATE games SET match_type = $1, played_at = $2, winner_side = $3, target_points = $4 WHERE id = $5",
+        [match_type, played_at || game.played_at, winnerSide, targetPoints, id]
       );
       // Simplest correct approach: replace the lineup and sets entirely
       // rather than trying to diff old vs new -- this is a full edit, not

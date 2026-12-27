@@ -1,6 +1,7 @@
 import { getPool, ensureSchema, sendJson, readJsonBody } from "../../_lib/db.js";
 import { requireAuth } from "../../_lib/auth.js";
 import { getGroupRole, isOwner, canManageSchedule } from "../../_lib/authz.js";
+import { TARGET_POINTS, TARGET_POINTS_ERROR } from "../../_lib/gameLogic.js";
 import { validateSchedule } from "../../_lib/scheduleLogic.js";
 import { isExpenseRequest, handleExpenses } from "../../_lib/expenses.js";
 
@@ -97,7 +98,18 @@ export default async function handler(req, res) {
     }
 
     if (!isOwner(role)) return sendJson(res, 403, { error: "Only the group owner can change group settings" });
-    const { ranking_method } = body;
+    const { ranking_method, target_points } = body;
+
+    // The default for new games. Games already logged keep their own value.
+    if (target_points !== undefined && ranking_method === undefined) {
+      if (!TARGET_POINTS.includes(target_points)) return sendJson(res, 400, { error: TARGET_POINTS_ERROR });
+      const { rows } = await db.query("UPDATE groups SET target_points = $1 WHERE id = $2 RETURNING *", [
+        target_points,
+        id,
+      ]);
+      return sendJson(res, 200, { ...rows[0], role });
+    }
+
     if (!VALID_RANKING_METHODS.includes(ranking_method)) {
       return sendJson(res, 400, { error: `ranking_method must be one of: ${VALID_RANKING_METHODS.join(", ")}` });
     }
