@@ -19,7 +19,7 @@ export const PAGES = [
     description:
       "Free app for badminton groups: log games, rank players fairly, plan balanced doubles matches, run round-robin tournaments and split court fees.",
     image: "/og/home.png",
-    updated: "2026-12-26",
+    updated: "2026-12-27",
     priority: 1,
     changefreq: "weekly",
     faqs: HOME_FAQS,

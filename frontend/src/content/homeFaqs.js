@@ -17,6 +17,6 @@ export const HOME_FAQS = [
   },
   {
     q: "Can we use it with the new 15-point scoring?",
-    a: "Yes. You type in each set's score yourself, so games to 15, 21 or any other target can be logged. The automatic deuce tag is based on 21-point games: it marks sets where both sides reached 20.",
+    a: "Yes. The group's owner sets whether games are played to 21 or 15, and players can change it for a single game when they log it. Deuce is marked from 20-all in a 21-point game and from 14-all in a 15-point game.",
   },
 ];

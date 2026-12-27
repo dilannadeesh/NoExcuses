@@ -9,6 +9,7 @@ import TopPlayersTile from "../components/TopPlayersTile";
 import BestPair from "../components/BestPair";
 import GameHistoryList from "../components/GameHistoryList";
 import StandingsView from "../components/StandingsView";
+import TargetPointsPicker from "../components/TargetPointsPicker";
 import TournamentsTab from "../components/TournamentsTab";
 import Screen from "../components/Screen";
 import { LoadingBlock, ErrorNote } from "../components/States";
@@ -45,6 +46,8 @@ export default function GroupDetailPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [methodError, setMethodError] = useState("");
+  const [targetError, setTargetError] = useState("");
+  const [savingTarget, setSavingTarget] = useState(false);
 
   const loadAll = useCallback(async () => {
     try {
@@ -135,6 +138,20 @@ export default function GroupDetailPage() {
     }
   };
 
+  const chooseTarget = async (points) => {
+    if (points === group.target_points) return;
+    setTargetError("");
+    setSavingTarget(true);
+    try {
+      const updated = await api.setTargetPoints(groupId, points);
+      setGroup((g) => ({ ...g, target_points: updated.target_points }));
+    } catch (e) {
+      setTargetError(e.message);
+    } finally {
+      setSavingTarget(false);
+    }
+  };
+
   return (
     <Screen bottom={canLog ? "cta" : "none"}>
       <div className="flex items-start justify-between gap-3 pb-4 pt-1">
@@ -214,12 +231,29 @@ export default function GroupDetailPage() {
       </div>
 
       {tab === "history" && (
-        <GameHistoryList
-          games={games}
-          onChanged={loadAll}
-          canManage={canLog}
-          onEdit={(game) => navigate(`/groups/${groupId}/log/${game.id}`)}
-        />
+        <>
+          {isOwner && (
+            <section className="card mb-4 p-4">
+              <h2 className="font-semibold">New games are played to</h2>
+              <p className="mb-3 mt-0.5 text-sm text-muted">
+                The default for everyone in this group. Players can still change it when they log a game.
+              </p>
+              <TargetPointsPicker
+                label="New games are played to"
+                value={group.target_points}
+                onChange={chooseTarget}
+                disabled={savingTarget}
+              />
+              <ErrorNote className="mt-3">{targetError}</ErrorNote>
+            </section>
+          )}
+          <GameHistoryList
+            games={games}
+            onChanged={loadAll}
+            canManage={canLog}
+            onEdit={(game) => navigate(`/groups/${groupId}/log/${game.id}`)}
+          />
+        </>
       )}
 
       {tab === "standings" && (

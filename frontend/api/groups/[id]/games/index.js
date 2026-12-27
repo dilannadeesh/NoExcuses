@@ -1,7 +1,14 @@
 import { getPool, ensureSchema, sendJson, readJsonBody, isDeuceSet } from "../../../_lib/db.js";
 import { requireAuth } from "../../../_lib/auth.js";
 import { getGroupRole, canLogGames } from "../../../_lib/authz.js";
-import { validateGameShape, allPlayersAreMembers, computeWinnerSide } from "../../../_lib/gameLogic.js";
+import {
+  validateGameShape,
+  allPlayersAreMembers,
+  computeWinnerSide,
+  resolveTargetPoints,
+  groupTargetPoints,
+  TARGET_POINTS_ERROR,
+} from "../../../_lib/gameLogic.js";
 
 export default async function handler(req, res) {
   const session = await requireAuth(req, res);
@@ -40,7 +47,7 @@ export default async function handler(req, res) {
         side1: players.filter((p) => p.side === 1).map(({ id, name }) => ({ id, name })),
         side2: players.filter((p) => p.side === 2).map(({ id, name }) => ({ id, name })),
         sets,
-        went_to_deuce: sets.some((s) => isDeuceSet(s.side1_score, s.side2_score)),
+        went_to_deuce: sets.some((s) => isDeuceSet(s.side1_score, s.side2_score, game.target_points)),
       };
     });
     return sendJson(res, 200, withDetails);
@@ -49,7 +56,7 @@ export default async function handler(req, res) {
   if (req.method === "POST") {
     if (!canLogGames(role)) return sendJson(res, 403, { error: "Only group members can log games" });
 
-    const { match_type, played_at, side1, side2, sets } = await readJsonBody(req);
+    const { match_type, played_at, side1, side2, sets, target_points } = await readJsonBody(req);
 
     const validationError = validateGameShape(match_type, side1, side2, sets);
     if (validationError) return sendJson(res, 400, { error: validationError });
@@ -58,14 +65,17 @@ export default async function handler(req, res) {
       return sendJson(res, 400, { error: "All selected players must be members of this group" });
     }
 
+    const targetPoints = resolveTargetPoints(target_points, await groupTargetPoints(db, groupId));
+    if (!targetPoints) return sendJson(res, 400, { error: TARGET_POINTS_ERROR });
+
     const winnerSide = computeWinnerSide(sets);
 
     const client = await db.connect();
     try {
       await client.query("BEGIN");
       const { rows } = await client.query(
-        "INSERT INTO games (group_id, match_type, played_at, winner_side, logged_by) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-        [groupId, match_type, played_at || new Date().toISOString().slice(0, 10), winnerSide, session.sub]
+        "INSERT INTO games (group_id, match_type, played_at, winner_side, logged_by, target_points) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+        [groupId, match_type, played_at || new Date().toISOString().slice(0, 10), winnerSide, session.sub, targetPoints]
       );
       const gameId = rows[0].id;
 

@@ -55,6 +55,9 @@ export const api = {
   getGroup: (id) => request(`/groups/${id}`),
   setRankingMethod: (id, rankingMethod) =>
     request(`/groups/${id}`, { method: "PATCH", body: JSON.stringify({ ranking_method: rankingMethod }) }),
+  // The default (21 or 15) for new games in this group.
+  setTargetPoints: (id, targetPoints) =>
+    request(`/groups/${id}`, { method: "PATCH", body: JSON.stringify({ target_points: targetPoints }) }),
   deleteGroup: (id) => request(`/groups/${id}`, { method: "DELETE" }),
   // Today's games: the group admin sets/clears the plan; every member can read it.
   getGroupWithSchedule: (id) => request(`/groups/${id}?include=schedule`),

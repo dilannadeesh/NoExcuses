@@ -60,6 +60,7 @@ export default function GameHistoryList({ games, onChanged, canManage, onEdit })
               <div className="flex flex-wrap items-center gap-1.5">
                 <span className="num text-xs font-medium text-muted">{String(g.played_at).slice(0, 10)}</span>
                 <span className="chip capitalize">{g.match_type}</span>
+                <span className="chip num">To {g.target_points}</span>
                 {g.went_to_deuce && <span className="chip bg-warn-soft text-warn">Deuce</span>}
               </div>
               {canManage && (

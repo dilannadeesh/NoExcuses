@@ -95,7 +95,9 @@ export default async function handler(req, res) {
   const eloRatings = computeEloRatings(gamesChronological, gamePlayersByGameId);
 
   const deuceGameIds = new Set(
-    sets.filter((s) => isDeuceSet(s.side1_score, s.side2_score)).map((s) => s.game_id)
+    sets
+      .filter((s) => isDeuceSet(s.side1_score, s.side2_score, gamesById.get(s.game_id).target_points))
+      .map((s) => s.game_id)
   );
   const deucePercentage = Math.round((deuceGameIds.size / games.length) * 1000) / 10;
 

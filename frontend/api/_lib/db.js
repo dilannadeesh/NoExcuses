@@ -249,6 +249,18 @@ const ADD_CONTENT_REPORTS_SQL = `
   );
 `;
 
+// What a game is played to: 21 points, or 15 (the BWF standard from January
+// 2027). Every game keeps its own value; the group's is the default for new
+// ones. Games logged before this existed were all treated as 21.
+const ADD_TARGET_POINTS_SQL = `
+  ALTER TABLE groups
+    ADD COLUMN IF NOT EXISTS target_points INTEGER NOT NULL DEFAULT 21
+    CHECK (target_points IN (15, 21));
+  ALTER TABLE games
+    ADD COLUMN IF NOT EXISTS target_points INTEGER NOT NULL DEFAULT 21
+    CHECK (target_points IN (15, 21));
+`;
+
 const MIGRATIONS = [
   { version: 2, sql: DROP_ALL_SQL + SCHEMA_SQL },
   { version: 3, sql: DROP_ALL_SQL + SCHEMA_SQL },
@@ -261,6 +273,7 @@ const MIGRATIONS = [
   { version: 10, sql: ADD_SETTLE_AND_PUSH_SQL },
   { version: 11, sql: ADD_PLATFORM_ACTIVITY_SQL },
   { version: 12, sql: ADD_CONTENT_REPORTS_SQL },
+  { version: 13, sql: ADD_TARGET_POINTS_SQL },
 ];
 
 export async function ensureSchema() {
@@ -295,7 +308,9 @@ export async function ensureSchema() {
   return schemaReady;
 }
 
-export const isDeuceSet = (s1, s2) => s1 >= 20 && s2 >= 20;
+// Deuce starts one point short of the target: 20-20 in a game to 21, 14-14 in
+// a game to 15.
+export const isDeuceSet = (s1, s2, targetPoints = 21) => s1 >= targetPoints - 1 && s2 >= targetPoints - 1;
 
 export async function readJsonBody(req) {
   // Vercel Node functions usually pre-parse JSON into req.body, but guard for raw-string/edge cases.

@@ -3,6 +3,7 @@ import { Plus, Trophy, X } from "lucide-react";
 import { api } from "../api";
 import Avatar from "./Avatar";
 import RankRow from "./RankRow";
+import TargetPointsPicker from "./TargetPointsPicker";
 
 const emptySet = () => ({ side1_score: "", side2_score: "" });
 
@@ -54,7 +55,8 @@ function FixtureTeam({ entry, won, scores, opponentScores }) {
   );
 }
 
-function RecordResultForm({ tournamentId, fixture, onRecorded }) {
+function RecordResultForm({ tournamentId, fixture, defaultTargetPoints = 21, onRecorded }) {
+  const [targetPoints, setTargetPoints] = useState(defaultTargetPoints);
   const [sets, setSets] = useState([emptySet()]);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -77,6 +79,7 @@ function RecordResultForm({ tournamentId, fixture, onRecorded }) {
       await api.recordFixtureResult(tournamentId, fixture.id, {
         played_at: new Date().toISOString().slice(0, 10),
         sets: parsedSets,
+        target_points: targetPoints,
       });
       onRecorded();
     } catch (err) {
@@ -90,7 +93,9 @@ function RecordResultForm({ tournamentId, fixture, onRecorded }) {
 
   return (
     <form onSubmit={handleSubmit} className="mt-4 border-t border-line pt-4">
-      <p className="mb-2 text-xs font-semibold text-muted">Result (top team – bottom team)</p>
+      <p className="label">Each set is played to</p>
+      <TargetPointsPicker label="Each set is played to" value={targetPoints} onChange={setTargetPoints} />
+      <p className="mb-2 mt-4 text-xs font-semibold text-muted">Result (top team – bottom team)</p>
       <div className="space-y-2">
         {sets.map((s, idx) => (
           <div key={idx} className="flex items-center gap-2">
@@ -183,7 +188,12 @@ export default function TournamentView({ tournament, canRecordResults, onChanged
                       <FixtureTeam entry={f.entry2} won={f.winnerEntryId === f.entry2.id} scores={s2} opponentScores={s1} />
                     </div>
                     {!f.played && canRecordResults && (
-                      <RecordResultForm tournamentId={tournament.id} fixture={f} onRecorded={onChanged} />
+                      <RecordResultForm
+                        tournamentId={tournament.id}
+                        fixture={f}
+                        defaultTargetPoints={tournament.default_target_points}
+                        onRecorded={onChanged}
+                      />
                     )}
                     {!f.played && !canRecordResults && <p className="mt-3 text-xs font-medium text-faint">Yet to be played</p>}
                   </li>
